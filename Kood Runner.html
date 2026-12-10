@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kood Runner</title>
+<meta name="claude:search" content="Kood Runner is a free one-tap endless runner game for phones and desktop. Tap or press space to jump over red blocks while the speed rises, and try to beat your best score. Similar to Chrome's dino game, with bright colors and Hinglish text.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFF1CC;--ink:#1B2A41;--sky:#8EDFD6;--ground:#1B2A41;--hero:#FF9F1C;--hazard:#E71D36;--cloud:#ffffffcc;--card:#ffffff;--muted:#5b6b82;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1622;--ink:#F6EBCB;--sky:#17354D;--ground:#05090F;--hero:#FFB43A;--hazard:#FF4D5E;--cloud:#ffffff22;--card:#17212f;--muted:#9fb0c6}}
+:root[data-theme="dark"]{--bg:#0E1622;--ink:#F6EBCB;--sky:#17354D;--ground:#05090F;--hero:#FFB43A;--hazard:#FF4D5E;--cloud:#ffffff22;--card:#17212f;--muted:#9fb0c6}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Baloo 2",system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;padding:16px 14px 28px;min-height:100vh}
+h1{margin:4px 0 2px;font-size:2rem;font-weight:800;letter-spacing:.2px}
+p.sub{margin:0 0 12px;color:var(--muted);font-weight:600}
+#wrap{width:100%;max-width:440px}
+canvas{width:100%;aspect-ratio:400/520;display:block;border-radius:18px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;outline:none}
+canvas:focus-visible{outline:3px solid var(--hero);outline-offset:3px}
+#ad{margin-top:14px;min-height:90px;border:2px dashed var(--muted);border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:600;text-align:center;padding:8px}
+</style>
+</head>
+<body>
+<h1>Kood Runner</h1>
+<p class="sub">Tap karo ya space dabao, laal block se bacho.</p>
+<div id="wrap">
+<canvas id="c" tabindex="0" aria-label="Kood Runner game, tap to jump"></canvas>
+<!-- AD SLOT: AdSense approve hone ke baad yahan apna ad code paste karo -->
+<div id="ad">Yahan ad dikhega</div>
+</div>
+<script>
+(function(){
+var W=400,H=520,G=430,cv=document.getElementById('c'),ctx=cv.getContext('2d');
+var dpr=Math.min(window.devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+function col(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+var best=0;try{best=+localStorage.getItem('kr_best')||0}catch(e){}
+var st='ready',t0=0,hero,obs,clouds,speed,dist,spawnIn,overAt=0,last=0;
+function reset(){hero={x:70,y:G-44,w:36,h:44,vy:0,on:true};obs=[];speed=260;dist=0;spawnIn=0.9;
+clouds=[{x:60,y:90,s:1},{x:250,y:150,s:.7},{x:380,y:60,s:.9}]}
+reset();
+function jump(){
+ if(st==='ready'){st='play';hero.vy=-820;hero.on=false;return}
+ if(st==='over'){if(performance.now()-overAt>450){reset();st='play'}return}
+ if(hero.on){hero.vy=-820;hero.on=false}
+}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();jump()});
+window.addEventListener('keydown',function(e){if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();jump()}});
+function hit(a,b){var m=6;return a.x+m<b.x+b.w&&a.x+a.w-m>b.x&&a.y+m<b.y+b.h&&a.y+a.h>b.y}
+function update(dt){
+ if(st!=='play')return;
+ speed=Math.min(620,speed+10*dt);dist+=speed*dt;
+ hero.vy+=2200*dt;hero.y+=hero.vy*dt;
+ if(hero.y>=G-hero.h){hero.y=G-hero.h;hero.vy=0;hero.on=true}
+ spawnIn-=dt;
+ if(spawnIn<=0){var h=36+Math.random()*34,w=24+Math.random()*20;obs.push({x:W+20,y:G-h,w:w,h:h});
+  spawnIn=(0.75+Math.random()*0.9)*(380/speed)+0.35}
+ obs.forEach(function(o){o.x-=speed*dt});
+ obs=obs.filter(function(o){return o.x+o.w>-10});
+ clouds.forEach(function(c){c.x-=speed*dt*.15*c.s;if(c.x<-80)c.x=W+60});
+ for(var i=0;i<obs.length;i++){if(hit(hero,obs[i])){st='over';overAt=performance.now();
+  var s=Math.floor(dist/10);if(s>best){best=s;try{localStorage.setItem('kr_best',best)}catch(e){}}}}
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function txt(s,x,y,size,c,al){ctx.font='800 '+size+'px "Baloo 2",system-ui,sans-serif';ctx.fillStyle=c;ctx.textAlign=al||'center';ctx.fillText(s,x,y)}
+function draw(){
+ ctx.fillStyle=col('--sky');ctx.fillRect(0,0,W,H);
+ ctx.fillStyle=col('--cloud');
+ clouds.forEach(function(c){rr(c.x,c.y,70*c.s,22*c.s,11);ctx.fill();rr(c.x+14*c.s,c.y-12*c.s,40*c.s,22*c.s,11);ctx.fill()});
+ ctx.fillStyle=col('--ground');ctx.fillRect(0,G,W,H-G);
+ var off=-(dist%40);ctx.fillStyle=col('--sky');
+ for(var x=off;x<W;x+=40){ctx.fillRect(x,G+22,18,4)}
+ ctx.fillStyle=col('--hazard');
+ obs.forEach(function(o){rr(o.x,o.y,o.w,o.h,6);ctx.fill()});
+ var sq=hero.on&&st==='play'?Math.sin(dist/12)*2:0;
+ ctx.fillStyle=col('--hero');rr(hero.x,hero.y+sq,hero.w,hero.h-sq,10);ctx.fill();
+ ctx.fillStyle='#1B2A41';ctx.beginPath();ctx.arc(hero.x+26,hero.y+14+sq,4,0,7);ctx.fill();
+ txt('Score '+Math.floor(dist/10),W-16,36,26,col('--ink'),'right');
+ txt('Best '+best,16,36,22,col('--ink'),'left');
+ if(st!=='play'){
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=col('--card');rr(50,170,300,170,20);ctx.fill();
+  if(st==='ready'){txt('Kood Runner',W/2,230,38,col('--ink'));txt('Tap karo aur shuru ho jao',W/2,275,22,col('--muted'));txt('Tap = kood',W/2,315,22,col('--hero'))}
+  else{txt('Game over',W/2,222,38,col('--hazard'));txt('Score '+Math.floor(dist/10)+'   Best '+best,W/2,268,26,col('--ink'));txt('Dobara khelne ke liye tap karo',W/2,315,20,col('--muted'))}
+ }
+}
+function loop(ts){var dt=Math.min(.033,(ts-last)/1000||0);last=ts;update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
